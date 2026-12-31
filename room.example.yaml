@@ -1,0 +1,39 @@
+# An example of ~/.spark-os/room.yaml. The Setup page writes the agents and the Keeper for you. Actions and cloud agents you add here by hand.
+# Every address here is made up. Use your own. Restart Spark Room after you change this file.
+
+agents:
+  - name: "Scout"
+    url: "http://localhost:11434/v1"      # Ollama. LM Studio: 1234, llama.cpp: 8080, vLLM: 8000
+    model: "your-model"
+    brief: "Finds out what happened and suggests a fix."
+  - name: "Guard"
+    url: "http://192.168.1.50:8000/v1"    # another computer at home
+    model: "your-other-model"
+    brief: "Looks for what could go wrong. Objects when something could be lost or interrupted."
+#  - name: "Cloudy"                       # OFF unless you add it. Everything on the board is sent to this company
+#    cloud: true
+#    url: "https://api.example.com/v1"
+#    model: "their-model"
+#    key_env: "MY_API_KEY"                # the NAME of the environment variable with your key, not the key
+
+keeper:
+  watch:
+    - name: "Printer"                     # an app on this computer: it has to answer as a web page
+      port: 8331
+    - name: "Frigate"                     # anything else at home: it has to accept a connection
+      where: "192.168.1.50:5000"
+  disk_free_gb: 10                        # speak up when less than this is free
+  every: 30                               # seconds between two looks
+  misses: 3                               # failed looks in a row before it speaks up
+
+# What the Room may run, and nothing else. No shell, and an agent can't add a word to it.
+actions:
+  - name: "Restart the printer app"
+    run: ["systemctl", "--user", "restart", "spark-printer"]
+    risky: true                           # waits for your go-ahead. This is what you get if you leave it out
+    seconds: 60                           # stop it after this long. Leave it out and it may take as long as it needs
+  - name: "Look at the disk"
+    run: ["df", "-h"]
+    risky: false                          # runs by itself once every agent agrees
+
+rounds: 4                                 # times around the table per message, before it becomes your call

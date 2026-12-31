@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Spark Room</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="room.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><img src="icon.svg" alt="" width="38" height="38"><div><h1>Spark Room</h1><p id="sum" class="dim" aria-live="polite">Connecting</p></div></div>
+  <div id="health" role="group" aria-label="Keeper"></div>
+  <div class="row"><span id="where" class="pill" hidden></span><button id="setup" class="round" aria-label="Setup"></button></div>
+</header>
+<p id="lost" role="alert" hidden>Can't reach Spark Room on your computer. Trying again.</p>
+<main id="main">
+  <nav id="list" aria-label="Threads"></nav>
+  <section id="talk" class="glass" aria-label="Thread">
+    <div id="head"></div>
+    <div id="msgs" tabindex="0" aria-label="Messages"></div>
+    <div id="stand" aria-live="polite"></div>
+    <form id="write"><input id="text" autocomplete="off" aria-label="Your message" placeholder="Ask the room, or tell it what's wrong"><button class="primary">Send</button></form>
+  </section>
+  <section id="set" hidden aria-label="Setup"></section>
+</main>
+<dialog id="box" class="glass float"></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
