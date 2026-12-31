@@ -1,4 +1,5 @@
 """The real page in a hidden browser. Needs `pip install playwright` and `playwright install chromium`; skipped without them."""
+import threading
 import unittest
 
 from spark_room import config
@@ -33,7 +34,7 @@ class Page(Case):
         p.on("console", lambda m: self.bad.append(m.text) if m.type == "error" else None)
         p.on("request", lambda r: self.bad.append("OUTSIDE " + r.url) if r.url.startswith("http") and not r.url.startswith(self.url) else None)
         p.goto(self.url)
-        p.wait_for_function("document.querySelector('#sum').textContent !== 'Connecting'")
+        p.wait_for_selector("#where:not([hidden])")
         return p
 
     def test_keeper_to_go_ahead(self):
@@ -71,7 +72,7 @@ class Page(Case):
         p.click("[data-setup]")
         p.fill("#url", "127.0.0.1:%d" % m.port)
         p.click("[data-find]")
-        p.wait_for_function("document.querySelector('.cards .pill').textContent.includes('found') && !document.querySelector('.cards .pill').textContent.includes('No')")
+        p.wait_for_selector(".cards .pill.ok")
         p.click("[data-more]")
         p.fill("[data-f=name]", "Watson")
         p.select_option("[data-f=model]", m.url + " small model")
@@ -87,6 +88,25 @@ class Page(Case):
         p.click("#write button")
         p.wait_for_selector("text=Hello.")
         wait(lambda: self.get("room")["keeper"]["services"], "watching")
+        self.assertEqual(self.bad, [])
+
+    def test_a_late_search_leaves_your_typing_alone(self):
+        p, m = self.open(), Models(self)
+        slow = threading.Event()
+        real = self.room.find
+        self.site.routes[("POST", "/api/setup/find")] = lambda r: (r.body.get("url") or slow.wait(10)) and real(r)
+        p.click("[data-setup]")
+        p.fill("#url", "127.0.0.1:%d" % m.port)
+        p.click("[data-find]")
+        p.wait_for_selector(".cards .pill.ok")
+        p.click("[data-more]")
+        p.fill("#wname", "Half a na")
+        p.focus("[data-f=name]")
+        with p.expect_response("**/api/setup/find"):
+            slow.set()
+        p.keyboard.type("X")
+        p.wait_for_timeout(100)
+        self.assertEqual((p.input_value("#wname"), p.input_value("[data-f=name]"), p.locator("[data-f=model] option").count()), ("Half a na", "XScout", 3))
         self.assertEqual(self.bad, [])
 
     def test_a_phone(self):

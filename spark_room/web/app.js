@@ -85,12 +85,14 @@ ${s.objections.map(o => `<div class="against"><span class="grow"><b>${esc(o.by)}
 
 // ---- setup ----
 async function setup() { S = await ask('setup'); drafts = { agents: S.agents.map(a => ({ ...a, was: a.name })), also: S.also.map(a => ({ ...a })), on: new Set(S.modules.filter(m => m.on || S.first && m.up).map(m => m.port)), disk: S.disk_free_gb }; drawSetup(); find(''); }
-const find = tried(async url => { if (!url) found = null; const got = (await ask('setup/find', { url })).found; found = url ? [...(found || []).filter(f => !got.some(g => g.url === f.url)), ...got] : got; if (S) drawSetup(); });
+const find = tried(async url => { if (!url) found = null; const got = (await ask('setup/find', { url })).found; found = [...(found || []).filter(f => !got.some(g => g.url === f.url)), ...got]; if (S) drawSetup(); });
 function drawSetup() {
   draw();
   const list = (found || []).flatMap(f => f.models.map(m => ({ v: f.url + ' ' + m, t: `${m} (${f.name})` })));
   const models = a => { const v = a.url + ' ' + a.model, all = !a.url || list.some(o => o.v === v) ? list : [{ v, t: a.model }, ...list]; return `<select data-f="model"><option value="">Pick a model</option>${all.map(o => `<option value="${esc(o.v)}" ${o.v === v ? 'selected' : ''}>${esc(o.t)}</option>`).join('')}</select>`; };
-  put($('#set'), `<div class="cards">
+  const at = document.activeElement, row = at && at.closest('.agent'), spot = !at || !$('#set').contains(at) ? '' : at.id ? '#' + at.id : row && at.dataset.f ? `.agent[data-i="${row.dataset.i}"] [data-f=${at.dataset.f}]` : '';
+  const typed = ['#url', '#wname', '#wwhere'].map(s => [s, $(s) ? $(s).value : '']), caret = spot && at.selectionStart;
+  if (put($('#set'), `<div class="cards">
 <div class="glass"><div class="row"><h2 class="grow">Agents</h2><span class="pill ${list.length ? 'ok' : 'off'}">${found === null ? 'Looking for models' : list.length ? `${list.length} model${list.length === 1 ? '' : 's'} found` : 'No model found'}</span></div>
 <p>Each agent is a model on your own computer with a job. Two agents with different jobs catch more than one. They can share a model.</p>
 ${drafts.agents.map((a, i) => a.cloud ? `<div class="agent" data-i="${i}"><div class="row"><b class="grow">${esc(a.name)}</b><span class="pill warn">Cloud</span><button class="round" data-less="${i}" aria-label="Remove ${esc(a.name)}">${icon('x')}</button></div><small>Sends what is on the board to ${esc(a.url)}. Set in room.yaml.</small></div>` : `<div class="agent" data-i="${i}"><div class="two"><label>Name<input data-f="name" value="${esc(a.name)}"></label><label>Model${models(a)}</label></div><label>Its job<input data-f="brief" value="${esc(a.brief)}"></label><div class="row"><span class="grow"></span><button data-less="${i}">Remove</button></div></div>`).join('')}
@@ -105,7 +107,10 @@ ${drafts.also.map((w, i) => `<div class="watch"><span class="grow">${esc(w.name)
 <div class="glass"><h2>What the Room may run</h2><p>Only commands you put in <b>${esc(S.file)}</b> yourself. Neither this page nor an agent can add or change one.</p>
 ${S.actions.length ? S.actions.map(a => `<div class="watch"><span class="grow">${esc(a.name)}${a.command ? `<br><small>${esc(a.command)}</small>` : ''}</span><span class="pill ${a.risky ? 'warn' : 'off'}">${a.risky ? 'Asks you' : 'Runs when all agree'}</span></div>`).join('') : '<p>None yet, so agents can only talk. An example:</p>'}
 ${S.actions.length ? '' : '<pre>actions:\n  - name: "Restart the printer app"\n    run: ["systemctl", "--user", "restart", "spark-printer"]\n    risky: true</pre>'}</div>
-</div><div class="savebar"><button data-done>Back</button>${R.demo ? '<button class="primary" disabled>The demo saves nothing</button>' : '<button class="primary" data-save>Save</button>'}</div>`);
+</div><div class="savebar"><button data-done>Back</button>${R.demo ? '<button class="primary" disabled>The demo saves nothing</button>' : '<button class="primary" data-save>Save</button>'}</div>`)) {
+    for (const [s, v] of typed) $(s).value = v;              // news from the search must not wipe what you are typing
+    if (spot && $(spot)) { $(spot).focus(); if (typeof caret === 'number') $(spot).setSelectionRange(caret, caret); }
+  }
 }
 const save = tried(async () => {
   const watch = [...S.modules.filter(m => drafts.on.has(m.port)).map(m => ({ name: m.name, port: m.port })), ...drafts.also];
@@ -137,7 +142,7 @@ addEventListener('click', tried(async e => {
   if ('drop' in d) drafts.also.splice(+d.drop, 1);
   if ('less' in d) drafts.agents.splice(+d.less, 1);
   if ('more' in d) { const n = drafts.agents.length, f = (found || [])[0]; drafts.agents.push({ name: ['Scout', 'Guard', 'Helper'].find(x => !drafts.agents.some(a => a.name === x)) || 'Agent ' + (n + 1), url: f ? f.url : '', model: f ? f.models[0] : '', brief: S.jobs[n % S.jobs.length] }); }
-  if ('add' in d) { const name = $('#wname').value.trim(), where = $('#wwhere').value.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''); if (!name || !where) return toast('It needs a name and an address'); drafts.also.push({ name, where }); }
+  if ('add' in d) { const name = $('#wname').value.trim(), where = $('#wwhere').value.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''); if (!name || !where) return toast('It needs a name and an address'); drafts.also.push({ name, where }); $('#wname').value = $('#wwhere').value = ''; }
   if ('find' in d) return find($('#url').value.trim());
   if ('findHere' in d) return find('');
   drawSetup();

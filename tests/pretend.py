@@ -87,7 +87,8 @@ class Case(unittest.TestCase):
         if settings is not None:
             config.save(self.dir / "room.yaml", settings)
         self.room = Room(self.dir, demo, pace=pace)
-        srv = web.start(build(self.room), argparse.Namespace(port=0, lan=lan, host_name=[]), self.dir)
+        self.site = build(self.room)
+        srv = web.start(self.site, argparse.Namespace(port=0, lan=lan, host_name=[]), self.dir)
         self.port = srv.server_address[1]
         self.room.begin()
         threading.Thread(target=srv.serve_forever, args=(.05,), daemon=True).start()
