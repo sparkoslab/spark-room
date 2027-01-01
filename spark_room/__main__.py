@@ -31,8 +31,12 @@ def main(argv=None):
     folder = Path(args.folder).expanduser().absolute()
     try:
         room = Room(folder, args.demo)
+        if not args.demo:
+            folder.mkdir(parents=True, exist_ok=True)
     except ConfigError as e:
         raise SystemExit("There is a mistake in room.yaml. %s" % e) from None
+    except OSError as e:
+        raise SystemExit("Can't use %s (%s). Pick another folder with --folder" % (e.filename or folder, e.strerror or e)) from None
     srv = web.start(build(room), args, folder)
     if args.demo:
         print("This is the demo: the agents and the computer they look after are made up. Leave out --demo to set up your own.", flush=True)

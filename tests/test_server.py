@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import time
+import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -156,9 +157,20 @@ class Command(Case):
             port, d = s.getsockname()[1], self.folder()
             r = self.cli("--demo", "--port", str(port))
             self.assertEqual((r.returncode, r.stdout), (1, ""))
-            self.assertRegex(r.stderr, r"\APort %d is already in use.*Try: python3 -m spark_room --port \d+\n\Z" % port)
+            self.assertRegex(r.stderr, r"\APort %d is already in use.*Try: python3 -m spark_room --demo --port \d+\n\Z" % port)
             self.assertEqual(self.cli("--port", str(port), folder=d).returncode, 1)
             self.assertEqual(os.listdir(d), [])                          # and a second copy touches nothing
+
+    @unittest.skipIf(os.name == "nt" or not os.getuid(), "an administrator can write anywhere")
+    def test_a_folder_that_cannot_be_written(self):
+        d = self.folder()
+        os.chmod(d, 0o500)
+        try:
+            r = self.cli("--port", "0", folder=str(d) + "/new")
+        finally:
+            os.chmod(d, 0o700)
+        self.assertEqual((r.returncode, r.stdout, len(r.stderr.splitlines())), (1, "", 1), r.stderr)
+        self.assertIn("--folder", r.stderr)
 
     def test_a_mistake_in_the_file_is_one_line(self):
         d = self.folder()

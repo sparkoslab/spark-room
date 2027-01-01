@@ -256,6 +256,10 @@ def taken(port):
 
 def start(app, args, data_dir):
     app.hosts.update(h.lower() for h in args.host_name)
+    other = args.port + 10000 if args.port < 55536 else args.port - 10000
+    words = "".join(w + " " for w, on in (("--demo", args.demo), ("--lan", args.lan)) if on)     # the hint keeps what you typed
+    if args.port and taken(args.port):
+        raise SystemExit("Port %d is already in use, maybe by another copy of %s. Try: python3 -m spark_room %s--port %d" % (args.port, app.name, words, other))
     if args.lan:
         f = Path(data_dir) / "key"
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -263,9 +267,6 @@ def start(app, args, data_dir):
             with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as fh:
                 fh.write(secrets.token_urlsafe(18))
         app.key = f.read_text().strip()
-    other = args.port + 10000 if args.port < 55536 else args.port - 10000
-    if args.port and taken(args.port):
-        raise SystemExit("Port %d is already in use, maybe by another copy of %s. Try: python3 -m spark_room --port %d" % (args.port, app.name, other))
     try:
         srv = Server(("0.0.0.0" if args.lan else "127.0.0.1", args.port), make_handler(app))
     except (OSError, OverflowError) as e:
