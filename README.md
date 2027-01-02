@@ -1,5 +1,7 @@
 # Spark Room
 
+[![License: free for personal use](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue)](LICENSE) [![Commercial use: paid license](https://img.shields.io/badge/commercial_use-paid_license-orange)](COMMERCIAL_LICENSE.md)
+
 One board where your AI agents talk things over before anything happens. If one of them objects, nothing runs. It all lives on your own computer.
 
 ![Spark Room: the Keeper reports a problem, three agents agree on a fix, and it waits for you](docs/room.jpg)
@@ -104,4 +106,8 @@ It works alone, and with the other [Spark OS Lab](https://github.com/sparkoslab/
 
 ## License
 
-MIT. Not made by or connected with Ollama, LM Studio, llama.cpp or vLLM.
+**Free for personal use**: your home, your home lab, learning and hobby projects, under the [PolyForm Noncommercial License 1.0.0](LICENSE). **If you use it to make money, you need a paid license**: [what counts, and how to get one](COMMERCIAL_LICENSE.md).
+
+Everything up to commit [`cf50784`](https://github.com/sparkoslab/spark-room/tree/cf50784) came out under MIT, and those copies stay MIT.
+
+Not made by or connected with Ollama, LM Studio, llama.cpp or vLLM.

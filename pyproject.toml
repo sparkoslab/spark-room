@@ -7,7 +7,7 @@ name = "spark-room"
 description = "Your AI agents on one shared board. Nothing risky runs while one of them objects."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 dynamic = ["version"]
 dependencies = []
 
