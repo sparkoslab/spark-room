@@ -22,7 +22,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t[0].toUpperCase() 
 const tried = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e instanceof TypeError ? "Can't reach Spark Room on your computer" : e.message); } };
 function listen() {
   const es = new EventSource('api/events');
-  es.onmessage = e => { R = JSON.parse(e.data); $('#lost').hidden = true; if (open === null && !fresh && !phone()) pick(); draw(); load(); };
+  es.onmessage = e => { const first = !R; R = JSON.parse(e.data); $('#lost').hidden = true; if (first) return arrive(); if (open === null && !fresh && !phone()) pick(); draw(); load(); };
   es.onerror = () => { $('#lost').hidden = false; if (es.readyState === 2) setTimeout(listen, 3000); };
 }
 const phone = () => matchMedia('(max-width: 760px)').matches;
@@ -35,7 +35,18 @@ async function load() {                                      // the open thread;
   try { do { again = false; const id = open; const t = await ask('thread?id=' + id); if (id === open) T = t; else again = open !== null; draw(); } while (again); } catch { }
   loading = false;
 }
-function show(id) { open = id; fresh = id === null; T = null; last = ''; draw(); load(); if (fresh) $('#text').focus(); }
+function show(id, how) { open = id; fresh = id === null; T = null; last = ''; mark(how); draw(); load(); if (fresh) $('#text').focus(); }
+// every thread has its own address, so Back, a refresh and a shared link work. Only its number is in there, never its words
+function mark(how = 'pushState') { const a = S ? '#setup' : open !== null ? '#' + open : fresh ? '#new' : ''; if (a !== location.hash) history[how](null, '', a || location.pathname); }
+const arrive = tried(async () => {
+  const h = location.hash.slice(1), t = R.threads.find(t => String(t.id) === h);
+  if (S && h === 'setup') return;
+  S = T = null; open = t ? t.id : null; fresh = h === 'new'; last = '';
+  if (open === null && !fresh && !phone()) pick();
+  draw(); load();
+  if (h === 'setup') await setup();
+});
+addEventListener('popstate', () => { if (R) arrive(); });
 
 // ---- drawing ----
 const color = n => n === 'You' ? '#f3f8fb' : n === 'Keeper' ? '#ffc86e' : n === 'Room' ? '#8fa7b5' : COLOR[Math.max(0, R.agents.findIndex(a => a.name === n)) % COLOR.length];
@@ -84,7 +95,7 @@ ${s.objections.map(o => `<div class="against"><span class="grow"><b>${esc(o.by)}
 }
 
 // ---- setup ----
-async function setup() { S = await ask('setup'); drafts = { agents: S.agents.map(a => ({ ...a, was: a.name })), also: S.also.map(a => ({ ...a })), on: new Set(S.modules.filter(m => m.on || S.first && m.up).map(m => m.port)), disk: S.disk_free_gb }; drawSetup(); find(''); }
+async function setup() { S = await ask('setup'); drafts = { agents: S.agents.map(a => ({ ...a, was: a.name })), also: S.also.map(a => ({ ...a })), on: new Set(S.modules.filter(m => m.on || S.first && m.up).map(m => m.port)), disk: S.disk_free_gb }; mark(); drawSetup(); find(''); }
 const find = tried(async url => { if (!url) found = null; const got = (await ask('setup/find', { url })).found; found = [...(found || []).filter(f => !got.some(g => g.url === f.url)), ...got]; if (S) drawSetup(); });
 function drawSetup() {
   draw();
@@ -115,7 +126,7 @@ ${S.actions.length ? '' : '<pre>actions:\n  - name: "Restart the printer app"\n 
 const save = tried(async () => {
   const watch = [...S.modules.filter(m => drafts.on.has(m.port)).map(m => ({ name: m.name, port: m.port })), ...drafts.also];
   await ask('setup/save', { agents: drafts.agents, watch, disk_free_gb: drafts.disk === '' ? null : Number(drafts.disk) });
-  S = null; toast('Saved'); draw(); load();
+  S = null; mark(); toast('Saved'); draw(); load();
 });
 
 // ---- what you press ----
@@ -128,15 +139,15 @@ function reason(id) {
 addEventListener('click', tried(async e => {
   const b = e.target.closest('button'), d = b && b.dataset;
   if (!b) return;
-  if (b.id === 'setup' || 'setup' in d) return S ? (S = null, draw(), load()) : setup();
+  if (b.id === 'setup' || 'setup' in d) return S ? (S = null, mark(), draw(), load()) : setup();
   if ('open' in d) return show(+d.open);
   if ('new' in d) return show(null);
-  if ('back' in d) { open = null; fresh = false; T = null; return draw(); }
+  if ('back' in d) { open = null; fresh = false; T = null; mark(); return draw(); }
   if ('close' in d) return ask('open', { thread: open, open: d.close === '1' });
   if ('go' in d) { b.disabled = true; return ask('go', { proposal: +d.go }).catch(err => { $('#stand').html = ''; draw(); throw err; }); }
   if ('settle' in d) return reason(+d.settle);
   if (!S) return;
-  if ('done' in d) { S = null; draw(); return load(); }
+  if ('done' in d) { S = null; mark(); draw(); return load(); }
   if ('save' in d) return save();
   if ('watch' in d) { const p = +d.watch; drafts.on.has(p) ? drafts.on.delete(p) : drafts.on.add(p); }
   if ('drop' in d) drafts.also.splice(+d.drop, 1);
@@ -159,7 +170,7 @@ $('#write').addEventListener('submit', tried(async e => {
   e.preventDefault();
   const text = $('#text').value; if (!text.trim()) return;
   $('#text').value = '';
-  try { const { thread } = await ask('say', { thread: open, text }); if (open === null) show(thread); } catch (err) { $('#text').value = text; throw err; }
+  try { const { thread } = await ask('say', { thread: open, text }); if (open === null) show(thread, 'replaceState'); } catch (err) { $('#text').value = text; throw err; }
 }));
 $('#setup').innerHTML = icon('gear');
 setInterval(draw, 30000);                                    // "3 min ago" moves on by itself
